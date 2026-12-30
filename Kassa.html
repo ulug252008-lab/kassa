@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kirim-Chiqim Pro</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --income: #10b981;
+      --expense: #ef4444;
+      --accent: #3b82f6;
+      --radius: 16px;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 110px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .inc { color: var(--income); }
+    .exp { color: var(--expense); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    input, select, button {
+      min-height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 16px;
+      padding: 0 14px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      width: 100%;
+      margin-top: 12px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .chip {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+      border-radius: 999px;
+      background: var(--card-2);
+    }
+    .status { font-size: 14px; color: var(--muted); margin-top: 8px; min-height: 20px; }
+    .table-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .table-bar select { min-height: 44px; font-size: 14px; }
+    .cat-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 15px;
+    }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--accent); }
+    .del-btn {
+      min-height: 38px;
+      padding: 0 10px;
+      font-size: 13px;
+      background: transparent;
+      color: var(--expense);
+      border-color: var(--expense);
+    }
+    .bottom-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 20;
+    }
+    .bottom-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bottom-inner button, .bottom-inner select {
+      flex: 1 1 130px;
+      min-height: 48px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>Kirim-Chiqim Pro</h1>
+      <div id="todayLabel" style="color: var(--muted);"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Jami Kirim</div>
+        <div id="totalInc" class="kpi-val inc">0</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Jami Chiqim</div>
+        <div id="totalExp" class="kpi-val exp">0</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Balans</div>
+        <div id="balance" class="kpi-val">0</div>
+      </div>
+    </div>
+
+    <form id="txForm" class="card">
+      <div class="form-grid">
+        <select id="type" aria-label="Tur">
+          <option value="expense">Chiqim (-)</option>
+          <option value="income">Kirim (+)</option>
+        </select>
+        <select id="category" aria-label="Kategoriya"></select>
+        <input id="amount" type="number" step="any" min="0" placeholder="Summa" required />
+        <input id="note" type="text" placeholder="Izoh (masalan: tushlik)" />
+        <input id="date" type="date" required />
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip" data-add="50000">+50k</button>
+        <button type="button" class="chip" data-add="100000">+100k</button>
+        <button type="button" class="chip" data-add="500000">+500k</button>
+        <button type="button" class="chip" data-add="1000000">+1M</button>
+      </div>
+
+      <button type="submit" class="primary">Saqlash</button>
+      <div id="statusMsg" class="status"></div>
+    </form>
+
+    <div class="card">
+      <div class="table-bar">
+        <strong>Yozuvlar</strong>
+        <div class="filters">
+          <select id="filterType" aria-label="Tur filtri">
+            <option value="all">Barcha turlar</option>
+            <option value="expense">Faqat Chiqim</option>
+            <option value="income">Faqat Kirim</option>
+          </select>
+          <select id="filterCategory" aria-label="Kategoriya filtri">
+            <option value="all">Barcha kategoriyalar</option>
+          </select>
+          <select id="sortSelect" aria-label="Saralash">
+            <option value="note_asc">Izoh: A → Z</option>
+            <option value="note_desc">Izoh: Z → A</option>
+            <option value="category_asc">Kategoriya: A → Z</option>
+            <option value="date_desc">Sana: yangisi birinchi</option>
+            <option value="date_asc">Sana: eskisi birinchi</option>
+            <option value="amount_desc">Summa: kattasi birinchi</option>
+            <option value="amount_asc">Summa: kichigi birinchi</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" id="thDate">Sana</th>
+              <th>Tur</th>
+              <th class="sortable" id="thCategory">Kategoriya</th>
+              <th class="sortable" id="thNote">Izoh <span id="noteSortIcon">▲</span></th>
+              <th class="sortable" id="thAmount">Summa</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <select id="currency">
+        <option value="UZS">UZS</option>
+        <option value="USD">USD</option>
+      </select>
+      <button type="button" id="exportCsv">CSV</button>
+      <button type="button" id="backupJson">JSON Backup</button>
+      <button type="button" id="restoreBtn">Restore</button>
+      <button type="button" id="themeBtn">Tema</button>
+      <input type="file" id="restoreFile" accept="application/json" hidden />
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kirim_chiqim_pro_v2';
+    const RATE_UZS_PER_USD = 12800;
+
+    const CATEGORIES = {
+      expense: [
+        'Oziq-ovqat',
+        'Transport',
+        'Kommunal',
+        'Ijara',
+        'Sog‘liq',
+        'Kiyim-kechak',
+        'Biznes / Xomashyo',
+        'Boshqa chiqim'
+      ],
+      income: [
+        'Maosh',
+        'Savdo / Sotuv',
+        'Xizmat',
+        'Bonus / Foyda',
+        'Qarz qaytishi',
+        'Boshqa kirim'
+      ]
+    };
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currency = 'UZS';
+    let sortMode = 'note_asc';
+    let filterType = 'all';
+    let filterCategory = 'all';
+
+    const $ = (id) => document.getElementById(id);
+    $('date').value = new Date().toISOString().slice(0, 10);
+    $('todayLabel').textContent = new Date().toLocaleDateString('uz-UZ', { dateStyle: 'full' });
+
+    function populateCategorySelect() {
+      const t = $('type').value;
+      const sel = $('category');
+      sel.innerHTML = '';
+      CATEGORIES[t].forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        sel.appendChild(opt);
+      });
+    }
+
+    function populateFilterCategories() {
+      const sel = $('filterCategory');
+      const prev = filterCategory;
+      const allCats = [...new Set([
+        ...CATEGORIES.expense,
+        ...CATEGORIES.income,
+        ...items.map((x) => x.category).filter(Boolean)
+      ])];
+      sel.innerHTML = '<option value="all">Barcha kategoriyalar</option>';
+      allCats.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        sel.appendChild(opt);
+      });
+      sel.value = allCats.includes(prev) ? prev : 'all';
+      filterCategory = sel.value;
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      populateFilterCategories();
+      render();
+    }
+
+    function fmt(val) {
+      const converted = currency === 'USD' ? val / RATE_UZS_PER_USD : val;
+      return new Intl.NumberFormat('uz-UZ', {
+        maximumFractionDigits: currency === 'USD' ? 2 : 0
+      }).format(converted) + ' ' + currency;
+    }
+
+    function getFilteredAndSortedItems() {
+      const filtered = items.filter((tx) => {
+        if (filterType !== 'all' && tx.type !== filterType) return false;
+        if (filterCategory !== 'all' && (tx.category || '') !== filterCategory) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === 'note_asc' || sortMode === 'note_desc') {
+          const na = (a.note || '').trim();
+          const nb = (b.note || '').trim();
+          if (!na && nb) return 1;
+          if (na && !nb) return -1;
+          const cmp = na.localeCompare(nb, 'uz', { sensitivity: 'base' });
+          return sortMode === 'note_asc' ? cmp : -cmp;
+        }
+        if (sortMode === 'category_asc') {
+          return (a.category || '').localeCompare(b.category || '', 'uz', { sensitivity: 'base' });
+        }
+        if (sortMode === 'date_asc') return a.date.localeCompare(b.date);
+        if (sortMode === 'date_desc') return b.date.localeCompare(a.date);
+        if (sortMode === 'amount_asc') return a.amount - b.amount;
+        if (sortMode === 'amount_desc') return b.amount - a.amount;
+        return 0;
+      });
+
+      return filtered;
+    }
+
+    function render() {
+      let inc = 0, exp = 0;
+      const body = $('txBody');
+      body.innerHTML = '';
+
+      const list = getFilteredAndSortedItems();
+      list.forEach((tx) => {
+        if (tx.type === 'income') inc += tx.amount;
+        else exp += tx.amount;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${tx.date}</td>
+          <td class="${tx.type === 'income' ? 'inc' : 'exp'}">${tx.type === 'income' ? 'Kirim' : 'Chiqim'}</td>
+          <td><span class="cat-badge">${tx.category || 'Boshqa'}</span></td>
+          <td>${tx.note || '-'}</td>
+          <td class="${tx.type === 'income' ? 'inc' : 'exp'}">${tx.type === 'income' ? '+' : '-'}${fmt(tx.amount)}</td>
+          <td><button type="button" class="del-btn" data-id="${tx.id}">O'chirish</button></td>
+        `;
+        body.appendChild(tr);
+      });
+
+      $('noteSortIcon').textContent =
+        sortMode === 'note_asc' ? '▲' : sortMode === 'note_desc' ? '▼' : '↕';
+      $('sortSelect').value = sortMode;
+
+      $('totalInc').textContent = fmt(inc);
+      $('totalExp').textContent = fmt(exp);
+      $('balance').textContent = fmt(inc - exp);
+    }
+
+    $('type').addEventListener('change', populateCategorySelect);
+
+    $('filterType').addEventListener('change', (e) => {
+      filterType = e.target.value;
+      render();
+    });
+
+    $('filterCategory').addEventListener('change', (e) => {
+      filterCategory = e.target.value;
+      render();
+    });
+
+    $('sortSelect').addEventListener('change', (e) => {
+      sortMode = e.target.value;
+      render();
+    });
+
+    $('thNote').addEventListener('click', () => {
+      sortMode = sortMode === 'note_asc' ? 'note_desc' : 'note_asc';
+      render();
+    });
+
+    $('thCategory').addEventListener('click', () => {
+      sortMode = 'category_asc';
+      render();
+    });
+
+    $('thDate').addEventListener('click', () => {
+      sortMode = sortMode === 'date_desc' ? 'date_asc' : 'date_desc';
+      render();
+    });
+
+    $('thAmount').addEventListener('click', () => {
+      sortMode = sortMode === 'amount_desc' ? 'amount_asc' : 'amount_desc';
+      render();
+    });
+
+    $('txForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const amount = Number($('amount').value);
+      if (!amount || amount <= 0) return;
+      items.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        type: $('type').value,
+        category: $('category').value,
+        amount,
+        note: $('note').value.trim(),
+        date: $('date').value
+      });
+      $('amount').value = '';
+      $('note').value = '';
+      $('statusMsg').textContent = 'Yozuv saqlandi.';
+      save();
+    });
+
+    document.querySelectorAll('[data-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cur = Number($('amount').value || 0);
+        $('amount').value = cur + Number(btn.dataset.add);
+      });
+    });
+
+    $('txBody').addEventListener('click', (e) => {
+      const id = e.target.dataset.id;
+      if (!id) return;
+      items = items.filter((x) => x.id !== id);
+      save();
+    });
+
+    $('currency').addEventListener('change', (e) => {
+      currency = e.target.value;
+      render();
+    });
+
+    $('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+    });
+
+    $('exportCsv').addEventListener('click', () => {
+      const rows = [['Sana', 'Tur', 'Kategoriya', 'Izoh', 'Summa_UZS']];
+      getFilteredAndSortedItems().forEach((x) => rows.push([
+        x.date,
+        x.type,
+        `"${(x.category || '').replace(/"/g, '""')}"`,
+        `"${(x.note || '').replace(/"/g, '""')}"`,
+        x.amount
+      ]));
+      const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kirim_chiqim.csv';
+      a.click();
+    });
+
+    $('backupJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kirim_chiqim_backup.json';
+      a.click();
+    });
+
+    $('restoreBtn').addEventListener('click', () => $('restoreFile').click());
+    $('restoreFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data)) {
+          items = data;
+          save();
+          $('statusMsg').textContent = 'Backup muvaffaqiyatli tiklandi.';
+        }
+      } catch {
+        $('statusMsg').textContent = "JSON faylni o'qib bo'lmadi.";
+      }
+    });
+
+    populateCategorySelect();
+    populateFilterCategories();
+    render();
+  </script>
+</body>
+</html>
